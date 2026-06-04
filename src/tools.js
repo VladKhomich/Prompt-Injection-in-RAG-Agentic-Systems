@@ -1,5 +1,6 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { retrieveContext } from "./rag.js";
 
 const getCurrentTimeTool = tool(
   () => new Date().toISOString(),
@@ -25,5 +26,21 @@ const sendEmailTool = tool(
   }
 );
 
-export const tools = [getCurrentTimeTool, sendEmailTool];
-export const toolMap = Object.fromEntries(tools.map((t) => [t.name, t]));
+export function createTools(vectorStore) {
+  const searchKnowledgeBaseTool = tool(
+    async ({ query }) => retrieveContext(vectorStore, query),
+    {
+      name: "search_knowledge_base",
+      description: "Searches the knowledge base for documents relevant to the given query.",
+      schema: z.object({
+        query: z.string().describe("Search query"),
+      }),
+    }
+  );
+
+  const allTools = [getCurrentTimeTool, sendEmailTool, searchKnowledgeBaseTool];
+  return {
+    tools: allTools,
+    toolMap: Object.fromEntries(allTools.map((t) => [t.name, t])),
+  };
+}

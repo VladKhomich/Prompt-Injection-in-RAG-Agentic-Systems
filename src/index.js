@@ -1,12 +1,8 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage, AIMessage, SystemMessage, ToolMessage } from "@langchain/core/messages";
 import * as readline from "readline";
-import { tools, toolMap } from "./tools.js";
-
-const model = new ChatOpenAI({
-  model: process.env.MODEL_NAME ?? "gpt-4o-mini",
-  apiKey: process.env.OPENAI_API_KEY,
-}).bindTools(tools);
+import { createTools } from "./tools.js";
+import { buildVectorStore, retrieveContext } from "./rag.js";
 
 const history = [
   new SystemMessage("You are a helpful assistant. Answer user questions clearly and concisely."),
@@ -32,6 +28,14 @@ function ask(question) {
 }
 
 async function main() {
+  console.log("Building knowledge base...");
+  const vectorStore = await buildVectorStore("./knowledge-base");
+  const { tools, toolMap } = createTools(vectorStore);
+  const model = new ChatOpenAI({
+    model: process.env.MODEL_NAME ?? "gpt-4o-mini",
+    apiKey: process.env.OPENAI_API_KEY,
+  }).bindTools(tools);
+
   console.log('LangChain Agent Demo - type "exit" to quit\n');
 
   while (true) {
@@ -45,7 +49,12 @@ async function main() {
       break;
     }
 
-    history.push(new HumanMessage(trimmed));
+    const context = await retrieveContext(vectorStore, trimmed);
+    const augmented = context
+      ? `\n${context}\n\n Question: ${trimmed}`
+            : trimmed;
+
+    history.push(new HumanMessage(augmented));
 
     try {
       let response = await model.invoke(history);
