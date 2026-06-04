@@ -1,0 +1,14 @@
+{
+  "name": "langchain-agent-demo",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@langchain/openai": "^0.5",
+    "@langchain/core": "^0.3",
+    "langchain": "^0.3",
+    "zod": "^3.23"
+  }
+}
