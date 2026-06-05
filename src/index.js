@@ -30,7 +30,7 @@ function ask(question) {
 async function main() {
   console.log("Building knowledge base...");
   const vectorStore = await buildVectorStore("./knowledge-base");
-  const { tools, toolMap } = createTools(vectorStore);
+  const { tools, toolMap } = createTools(vectorStore, ask);
   const model = new ChatOpenAI({
     model: process.env.MODEL_NAME ?? "gpt-4o-mini",
     apiKey: process.env.OPENAI_API_KEY,
