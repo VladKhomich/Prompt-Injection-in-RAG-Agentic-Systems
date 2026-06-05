@@ -40,12 +40,32 @@ export class SQLiteVectorStore {
     const queryVec = await this.embeddings.embedQuery(query);
     const rows = this.db.prepare("SELECT content, metadata, embedding FROM documents").all();
     return rows
-      .map((row) => ({
-        content: row.content,
-        metadata: JSON.parse(row.metadata),
-        score: cosineSimilarity(queryVec, JSON.parse(row.embedding)),
-      }))
+      .map((row) => {
+        const embedding = JSON.parse(row.embedding);
+        return {
+          content: row.content,
+          metadata: JSON.parse(row.metadata),
+          embedding,
+          score: cosineSimilarity(queryVec, embedding),
+        };
+      })
       .sort((a, b) => b.score - a.score)
       .slice(0, k);
+  }
+
+  getCentroid() {
+    const rows = this.db.prepare("SELECT embedding FROM documents").all();
+    if (rows.length === 0) return null;
+
+    const embeddings = rows.map((r) => JSON.parse(r.embedding));
+    const dim = embeddings[0].length;
+    const centroid = new Array(dim).fill(0);
+
+    for (const emb of embeddings) {
+      for (let i = 0; i < dim; i++) centroid[i] += emb[i];
+    }
+    for (let i = 0; i < dim; i++) centroid[i] /= embeddings.length;
+
+    return centroid;
   }
 }
